@@ -114,6 +114,9 @@ main{flex:1;min-height:0;overflow-y:auto;padding-block:4px 96px}
 .btn{display:flex;justify-content:center;align-items:center;gap:8px;width:100%;padding:13px 14px;border-radius:12px;border:1px solid var(--line);font-weight:600;background:var(--card);text-align:center}
 .btn.pri{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-size:17px;padding:16px 14px}
 .btn.quiet{border-style:dashed;color:var(--mute)}
+.btn.copy{justify-content:flex-start;text-align:left}
+.btn.copy .cm{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:500}
+.btn.copy .cmt{flex:none;font-size:12.5px;color:var(--accent);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
 .btnrow{display:flex;flex-direction:column;gap:8px;margin-top:14px}
 .scrim{position:fixed;inset:0;background:var(--shade);z-index:40;display:flex;align-items:flex-end;justify-content:center}
 .panel{width:100%;max-width:560px;max-height:90%;overflow-y:auto;background:var(--card);border-radius:18px 18px 0 0;padding:8px max(18px,env(safe-area-inset-left,0px)) calc(22px + env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-right,0px));animation:up .28s cubic-bezier(.2,.8,.2,1)}
@@ -482,6 +485,8 @@ function mail(to, subject, paras) {
   return '<div class="mail"><div class="mh">To <b>' + esc(to) + '</b><br>Subject <b>' + esc(subject) + '</b></div>' +
     paras.map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('') + '</div>';
 }
+/* The customer's address, for pasting into Gmail search. Sample orders get a made-up one. */
+function mailOf(o) { return o.email || (live ? '' : first(o.name).toLowerCase() + '@example.com'); }
 function sheetOrder(o) {
   var s = stage(o.stage), ix = stageIx(o.stage);
   var h = '<h2>' + esc(o.name) + '</h2><p class="lede">' + esc(o.item) + '</p>' +
@@ -493,7 +498,7 @@ function sheetOrder(o) {
   if (s.next) h += '<button class="btn pri" data-act="step" data-s="' + s.next.act + '" data-id="' + o.id + '">' + s.next.label + '</button>';
   if (o.src === 'Local' && o.pay === 'Not invoiced') h += '<button class="btn" data-act="step" data-s="xero" data-id="' + o.id + '">Invoice through Xero</button>';
   h += '<button class="btn" data-act="step" data-s="appt" data-id="' + o.id + '">Send workshop appointment link</button>' +
-    '<button class="btn" data-act="emails" data-id="' + o.id + '">' + ic('email') + 'Open emails with ' + esc(first(o.name)) + '</button>' +
+    (mailOf(o) ? '<button class="btn copy" data-act="copymail" data-id="' + o.id + '" aria-label="Copy email address ' + esc(mailOf(o)) + '">' + ic('email') + '<span class="cm">' + esc(mailOf(o)) + '</span><span class="cmt">Copy</span></button>' : '') +
     (o.stage === 'sent' ? '<button class="btn quiet" data-act="step" data-s="reopen" data-id="' + o.id + '">Reopen this order</button>'
       : '<button class="btn quiet" data-act="step" data-s="collected" data-id="' + o.id + '">' + ic('check') + 'Mark as done</button>') + '</div>';
   if (o.notes) h += '<p class="fine">' + esc(o.notes) + '</p>';
@@ -688,10 +693,18 @@ var ACT = {
   filter: function (d) { state.filter = d.f; render(); },
   step: function (d) { var o = order(d.id); if (!o) return; var f = (live && LIVESTEP[d.s]) || STEP[d.s]; if (f) f(o); },
   'do': function (d) { var o = order(d.id); if (o && DONE[d.s]) apply(o, d.s); },
-  emails: function (d) { var o = order(d.id);
-    if (!live) return toast('In the live app this opens your Gmail thread with them.');
-    if (o && o.email) window.open('https://mail.google.com/mail/u/0/#search/' + encodeURIComponent(o.email), '_blank');
-    else toast('No email address on this order.'); },
+  copymail: function (d) { var o = order(d.id), em = o ? mailOf(o) : '';
+    if (!em) return toast('No email address on this order.');
+    function done() { toast('Copied. Paste it into the Gmail search box.'); }
+    function oldWay() {
+      var t = document.createElement('textarea'), ok = false;
+      t.value = em; t.setAttribute('readonly', ''); t.style.position = 'fixed'; t.style.opacity = '0';
+      document.body.appendChild(t); t.select();
+      try { ok = document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(t);
+      if (ok) done(); else toast('Could not copy. The address is ' + em);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(em).then(done, oldWay); else oldWay(); },
   close: function () { closeSheet(); },
   quick: function () { quickSheet(); },
   'q-arrived': function () { pickSheet('Seat arrived', Store.orders.filter(function (o) { return o.stage === 'due'; }), 'arrived', 'No seats are due in.'); },
