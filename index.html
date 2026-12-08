@@ -140,6 +140,8 @@ main{flex:1;min-height:0;overflow-y:auto;padding-block:4px 96px}
 .photo input{position:absolute;opacity:0;width:1px;height:1px}
 .quote{border:1px solid var(--line);border-radius:10px;padding:14px;margin-top:14px}
 .quote.wait{display:flex;align-items:center;gap:10px;color:var(--mute)}
+.qr{display:grid;place-items:center;margin:16px auto 0;max-width:260px;min-height:60px}
+.qr svg{width:100%;height:auto;border-radius:8px}
 .spin{width:18px;height:18px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--accent);animation:spin .8s linear infinite}
 .qrow{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 .qprice{font-family:var(--display);font-size:38px;line-height:1;font-variant-numeric:tabular-nums}
@@ -307,15 +309,40 @@ function save(action, data) {
   api(action, data).then(function (d) { if (!d || !d.ok) toast('That did not save. Check your signal and try again.'); })
     .catch(function () { toast('That did not save. Check your signal and try again.'); });
 }
+function fill(d) {
+  Store.orders = d.orders || []; Store.jobs = d.jobs || []; Store.waiting = d.waiting || [];
+  Store.drafts = d.drafts || []; Store.bookings = d.bookings || [];
+}
+var loaded = 0;
+/* Reads everything from the sheet. A copy is kept on the phone so the app opens at once and still shows the last list with no signal. */
 function loadLive(replay) {
   if (!LIVE.url) return;
   api('data').then(function (d) {
     if (!d || !d.ok) { toast(d && d.error ? d.error : 'Could not load your data.'); return; }
-    Store.orders = d.orders || []; Store.jobs = d.jobs || []; Store.waiting = d.waiting || [];
-    Store.drafts = d.drafts || []; Store.bookings = d.bookings || []; live = true;
+    fill(d); live = true; loaded = Date.now();
+    try { localStorage.setItem('db.data', JSON.stringify(d)); } catch (e) {}
     $('#sample').hidden = true; render();
-    if (replay && !$('#brief').hidden) playBrief();
-  }).catch(function () { toast('Could not reach your sheet. Showing sample data.'); });
+    if (replay) playBrief();
+  }).catch(function () { toast(live ? 'Could not reach your sheet. Showing the last copy.' : 'Could not reach your sheet. Check the address in More.'); });
+}
+/* A connect link looks like #c=<address>~<key>. It is read once, then wiped from the address bar. */
+var pending = null;
+function readLink() {
+  if ((location.hash || '').indexOf('#c=') !== 0) return;
+  var m = /^#c=([^~]+)~([A-Za-z0-9]{20,})$/.exec(location.hash);
+  try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+  if (!m) return;
+  var u = ''; try { u = decodeURIComponent(m[1]); } catch (e) {}
+  if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u)) return;
+  pending = {url:u, key:m[2]};
+}
+function loadQr(cb) {
+  if (window.qrcode) return cb(true);
+  var s = document.createElement('script');
+  s.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';
+  s.integrity = 'sha384-mZT2gIty7ZDdOGkxfP6joZcYdMW1Jvj9dRlfpTmaJAKKXTqzygtB22k7FLe+KZC1'; s.crossOrigin = 'anonymous';
+  s.onload = function () { cb(!!window.qrcode); }; s.onerror = function () { cb(false); };
+  document.head.appendChild(s);
 }
 
 var state = {tab:'today', filter:'all', demo:'auto', bi:0, q:'', open:{}};
@@ -423,7 +450,7 @@ function viewMore() {
     '<div class="btnrow"><button class="btn pri" data-act="replay">Play the brief</button></div>' +
     (window.DAYBRIEF_HOSTED ? '<h2 class="sec">Your sheet</h2><p class="js">' + (live ? 'Connected. Showing your real jobs and orders.' : 'Paste the web app address and key from the setup step.') + '</p>' +
       '<div class="conn"><input type="url" id="c-url" placeholder="Web app address" aria-label="Web app address" value="' + esc(LIVE.url) + '"><input type="password" id="c-key" placeholder="Key" aria-label="Key" autocomplete="off"></div>' +
-      '<div class="btnrow"><button class="btn" data-act="connect">Connect</button></div>' : '') +
+      '<div class="btnrow"><button class="btn" data-act="connect">Connect</button>' + (live ? '<button class="btn" data-act="phone">Connect your phone</button>' : '') + '</div>' : '') +
     (live ? '' : '<h2 class="sec">About this preview</h2><ul class="note">' +
     '<li>Every name, order and price here is made up.</li>' +
     '<li>Buttons show each step, but nothing is emailed, bought or saved.</li>' +
@@ -473,6 +500,15 @@ function confirmSheet(o, key, title, body, label) {
   openSheet('<h2>' + title + '</h2><p class="lede">' + esc(o.name) + ' · ' + esc(o.item) + '</p>' + body +
     '<div class="btnrow"><button class="btn pri" data-act="do" data-s="' + key + '" data-id="' + o.id + '">' + label + '</button><button class="btn" data-act="close">Not now</button></div>');
 }
+/* With real orders nothing is emailed or bought from the app yet, so each step says plainly what it does. */
+function plain(t) { return '<div class="mail"><p>' + esc(t) + '</p></div>'; }
+var LIVESTEP = {
+  callin: function (o) { confirmSheet(o, 'callin', 'Call the seat in', plain('Moves ' + first(o.name) + ' to Seat due in. The call-in email is not sent from the app yet, so send that yourself for now.'), 'Move to Seat due in'); },
+  arrived: function (o) { confirmSheet(o, 'arrived', 'Seat arrived', plain('Moves ' + first(o.name) + ' to Seat arrived. The "seat received" email is not sent from the app yet, so send that yourself for now.'), 'Move to Seat arrived'); },
+  ship: function (o) { confirmSheet(o, 'quote', 'Book delivery', plain('Asks Claude for a delivery price. Nothing is bought. Getting prices from the app is not switched on yet, so this leaves a request in the queue.'), 'Ask for a price'); },
+  appt: function (o) { confirmSheet(o, 'appt', 'Workshop appointment', plain('The booking link email is not sent from the app yet. This leaves a request in the queue.'), 'Add to the queue'); },
+  xero: function (o) { confirmSheet(o, 'xero', 'Xero invoice', plain('Invoices are not made from the app yet. This leaves a request in the queue.'), 'Add to the queue'); }
+};
 var STEP = {
   callin: function (o) { confirmSheet(o, 'callin', 'Call the seat in', mail(o.name, 'Your seat is next', ['Hi ' + first(o.name) + ',', 'Your seat is next on my list. Please send it in when you are ready.', 'Balance to pay before I start: ' + money(owed(o)) + '.', 'Thanks, Tom']) + '<p class="fine">The live app sends your existing call-in email with the balance link.</p>', 'Send call-in email'); },
   arrived: function (o) { confirmSheet(o, 'arrived', 'Seat arrived',
@@ -499,10 +535,11 @@ var DONE = {
   ship:     function (o) { o.stage = 'sent';  return first(o.name) + ' shipped and moved to Done.'; },
   collected:function (o) { o.stage = 'sent';  return first(o.name) + ' moved to Done.'; },
   reopen:   function (o) { o.stage = 'todo';  return first(o.name) + ' is back in To do.'; },
-  appt:     function (o) { return 'Appointment link for ' + first(o.name) + '.'; },
-  xero:     function (o) { o.pay = 'Invoice sent'; return 'Invoice for ' + first(o.name) + ' drafted.'; }
+  appt:     function (o) { return (live ? 'Appointment link asked for ' : 'Appointment link for ') + first(o.name) + '.'; },
+  quote:    function (o) { return 'Delivery price asked for ' + first(o.name) + '.'; },
+  xero:     function (o) { if (live) return 'Invoice asked for ' + first(o.name) + '.'; o.pay = 'Invoice sent'; return 'Invoice for ' + first(o.name) + ' drafted.'; }
 };
-var SENDS = {callin:1, arrived:1, ship:1, appt:1, xero:1};
+var SENDS = {callin:1, arrived:1, ship:1, appt:1, xero:1, quote:1};
 function apply(o, key) {
   var msg = DONE[key](o);
   Store.jobs.forEach(function (j) { if (j.order === o.id && j.auto === key) { j.done = true; save('tick', {id:j.id, done:true}); } });
@@ -544,14 +581,18 @@ function briefCards() {
   var w = Store.jobs.filter(function (j) { return j.when === 'week' && !j.done; });
   var due = Store.orders.filter(function (o) { return o.stage === 'due'; });
   function ji(j) { return {icon:j.type, title:j.title, sub:j.sub}; }
-  var c = [{kick:dateLine, title:hello() + ' Tom', line: mon ? 'Here are your jobs for this week.' : t.length + ' jobs today, and ' + w.length + ' more still to do this week.', hint:true}];
+  var c = [{kick:dateLine, title:hello() + ' Tom', line: !(t.length + w.length) ? 'Nothing on your jobs list yet.' : mon ? 'Here are your jobs for this week.' : t.length + ' jobs today, and ' + w.length + ' more still to do this week.', hint:true}];
   if (mon) c.push({kick:'This week', title:(t.length + w.length) + ' jobs', items:t.concat(w).map(ji)});
   c.push({kick:'Today', title: t.length ? (mon ? 'Start with these' : 'Must do today') : 'Nothing due today', items:t.map(ji)});
   if (!mon && w.length) c.push({kick:'Still this week', title:w.length + ' to go', items:w.map(ji)});
   if (Store.bookings.length) c.push({kick:'At the workshop today', title:Store.bookings.length + (Store.bookings.length === 1 ? ' visitor' : ' visitors'), items:Store.bookings.map(function (b) { return {icon:'cal', title:b.time + ' · ' + b.name, sub:b.what}; })});
   if (Store.drafts.length) c.push({kick:'Emails to approve', title:Store.drafts.length + ' waiting for you', items:Store.drafts.map(function (x) { return {icon:'email', title:'To ' + x.to, sub:x.subject}; })});
   if (due.length) c.push({kick:'Seats due in', title:due.length + (due.length === 1 ? ' seat' : ' seats') + ' on the way', items:due.map(function (o) { return {icon:'seat', title:o.name, sub:o.item}; })});
-  c.push({kick:'Waiting on others', title:'Not yours yet', items:Store.waiting.map(function (x) { return {icon:'wait', title:x.title, sub:x.sub}; })});
+  var cur = Store.orders.filter(function (o) { return o.stage !== 'sent'; });
+  if (live && cur.length) c.push({kick:'Your orders', title:cur.length + ' current', items:STAGES.map(function (s) {
+    var n = cur.filter(function (o) { return o.stage === s.id; }).length;
+    return n ? {icon:'seat', title:s.name, sub:n + (n === 1 ? ' order' : ' orders')} : null; }).filter(Boolean)});
+  if (!live || Store.waiting.length) c.push({kick:'Waiting on others', title:'Not yours yet', items:Store.waiting.map(function (x) { return {icon:'wait', title:x.title, sub:x.sub}; })});
   c.push({kick:'That is everything', title:'Have a good one', line:'Your list is ready.', go:true});
   return c;
 }
@@ -597,32 +638,54 @@ var ACT = {
   },
   draft: function (d) { var x = draft(d.id); if (!x) return;
     openSheet('<h2>Email to approve</h2><p class="lede">Written by ' + esc(x.by) + '. Nothing goes until you approve it.</p>' + mail(x.to, x.subject, String(x.body).split('\n')) +
-      '<div class="btnrow"><button class="btn pri" data-act="draft-send" data-id="' + esc(x.id) + '">Approve and send</button>' +
+      (live ? '<p class="fine">Sending from the app is not switched on yet. Approving marks it in your sheet and adds it to the queue.</p>' : '') +
+      '<div class="btnrow"><button class="btn pri" data-act="draft-send" data-id="' + esc(x.id) + '">' + (live ? 'Approve' : 'Approve and send') + '</button>' +
       '<button class="btn" data-act="draft-open" data-id="' + esc(x.id) + '">Open in Gmail to edit</button><button class="btn" data-act="close">Not now</button></div>'); },
   'draft-send': function (d) { var x = draft(d.id); if (!x) return;
     Store.drafts = Store.drafts.filter(function (y) { return y.id !== x.id; });
     save('draft', {id:x.id});
     closeSheet(); render();
-    toast(live ? 'Approved. It is in the queue to send.' : 'Sample only, nothing was sent. Email to ' + first(x.to) + ' approved.'); },
+    toast(live ? 'Approved and added to the queue. Nothing is sent yet.' : 'Sample only, nothing was sent. Email to ' + first(x.to) + ' approved.'); },
   'draft-open': function (d) { var x = draft(d.id);
     if (x && x.gmail) { window.open('https://mail.google.com/mail/u/0/#drafts/' + encodeURIComponent(x.gmail), '_blank'); return; }
-    toast('In the live app this opens the draft in Gmail.'); },
+    toast(live ? 'No Gmail draft is linked to this one.' : 'In the live app this opens the draft in Gmail.'); },
   connect: function () {
     var u = $('#c-url').value.trim(), k = $('#c-key').value.trim();
     if (!u || !k) return toast('Add both the address and the key.');
-    try { localStorage.setItem('db.url', u); localStorage.setItem('db.key', k); } catch (e) {}
-    LIVE.url = u; LIVE.key = k; loadLive(false); toast('Connecting to your sheet…');
+    try { localStorage.setItem('db.url', u); localStorage.setItem('db.key', k); localStorage.removeItem('db.data'); } catch (e) {}
+    LIVE.url = u; LIVE.key = k; loadLive(true); toast('Connecting to your sheet…');
+  },
+  'link-yes': function () {
+    if (!pending) return closeSheet();
+    try { localStorage.setItem('db.url', pending.url); localStorage.setItem('db.key', pending.key); localStorage.removeItem('db.data'); } catch (e) {}
+    LIVE.url = pending.url; LIVE.key = pending.key; pending = null; live = false;
+    fill({}); $('#sample').hidden = true; closeSheet(); render(); loadLive(true); toast('Connecting to your sheet…');
+  },
+  phone: function () {
+    openSheet('<h2>Connect your phone</h2><p class="lede">Point your phone camera at this square, then tap the link it shows.</p><div class="qr" id="qr"><span class="spin"></span></div>' +
+      '<p class="fine">This square holds your key. Do not share a picture of it.</p><div class="btnrow"><button class="btn" data-act="close">Done</button></div>');
+    loadQr(function (ok) {
+      var box = $('#qr'); if (!box) return;
+      if (!ok) { box.textContent = 'Could not make the code. Check your connection and try again.'; return; }
+      var q = window.qrcode(0, 'M'); q.addData(location.origin + location.pathname + '#c=' + encodeURIComponent(LIVE.url) + '~' + LIVE.key); q.make();
+      var n = q.getModuleCount(), p = '', r, c;
+      for (r = 0; r < n; r++) for (c = 0; c < n; c++) if (q.isDark(r, c)) p += 'M' + (c + 4) + ' ' + (r + 4) + 'h1v1h-1z';
+      box.innerHTML = '<svg viewBox="0 0 ' + (n + 8) + ' ' + (n + 8) + '" role="img" aria-label="Connect code"><rect width="100%" height="100%" fill="#fff"/><path d="' + p + '" fill="#000"/></svg>';
+    });
   },
   job: function (d) { var j = job(d.id); if (!j) return;
     if (j.thread) { window.open('https://mail.google.com/mail/u/0/#all/' + encodeURIComponent(j.thread), '_blank'); return; }
-    if (j.type === 'email') return toast('In the live app this opens the Gmail thread.');
+    if (j.type === 'email') return toast(live ? 'No Gmail thread is linked to this job.' : 'In the live app this opens the Gmail thread.');
     if (j.order) return sheetOrder(order(j.order));
     toast('Tick it off when it is done.'); },
   order: function (d) { sheetOrder(order(d.id)); },
   filter: function (d) { state.filter = d.f; render(); },
-  step: function (d) { var o = order(d.id); if (o && STEP[d.s]) STEP[d.s](o); },
+  step: function (d) { var o = order(d.id); if (!o) return; var f = (live && LIVESTEP[d.s]) || STEP[d.s]; if (f) f(o); },
   'do': function (d) { var o = order(d.id); if (o && DONE[d.s]) apply(o, d.s); },
-  emails: function () { toast('In the live app this opens your Gmail thread with them.'); },
+  emails: function (d) { var o = order(d.id);
+    if (!live) return toast('In the live app this opens your Gmail thread with them.');
+    if (o && o.email) window.open('https://mail.google.com/mail/u/0/#search/' + encodeURIComponent(o.email), '_blank');
+    else toast('No email address on this order.'); },
   close: function () { closeSheet(); },
   quick: function () { quickSheet(); },
   'q-arrived': function () { pickSheet('Seat arrived', Store.orders.filter(function (o) { return o.stage === 'due'; }), 'arrived', 'No seats are due in.'); },
@@ -659,10 +722,34 @@ document.addEventListener('input', function (e) {
   state.q = e.target.value; $('#ogroups').innerHTML = groupsHtml();
 });
 
+/* Coming back to the app after a minute or more picks up anything Claude or Grokbot added meanwhile. */
+document.addEventListener('visibilitychange', function () {
+  if (document.hidden || !live || Date.now() - loaded < 60000) return;
+  if (!$('#scrim').hidden || !$('#brief').hidden) return;
+  var a = document.activeElement; if (a && /INPUT|TEXTAREA/.test(a.tagName)) return;
+  loadLive(false);
+});
+
 $('#fab').innerHTML = ic('plus');
+if (window.DAYBRIEF_HOSTED) readLink();
+if (LIVE.url) {
+  // Connected: never show the made-up names. Start from the copy kept on this phone, then refresh.
+  var kept = null;
+  try { kept = JSON.parse(localStorage.getItem('db.data') || 'null'); } catch (e) {}
+  fill(kept || {}); live = !!kept; $('#sample').hidden = true;
+}
 render();
-playBrief();
-loadLive(true);
+function askLink() {
+  if (!pending) return;
+  $('#brief').hidden = true;
+  openSheet('<h2>Connect this phone?</h2><p class="lede">This links the app to your Day Brief sheet, so it shows your real jobs and orders.</p>' +
+    '<div class="btnrow"><button class="btn pri" data-act="link-yes">Connect</button><button class="btn" data-act="close">Not now</button></div>');
+}
+if (pending) askLink();
+else if (!LIVE.url || live) playBrief();
+else $('#brief').hidden = true;   // connected but nothing kept yet: the brief plays when the sheet answers
+if (!pending) loadLive(!live);
+if (window.DAYBRIEF_HOSTED) window.addEventListener('hashchange', function () { readLink(); askLink(); });
 })();
 </script>
 
