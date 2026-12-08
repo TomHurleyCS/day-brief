@@ -239,6 +239,7 @@ function ic(n) { return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">'
 var STAGES = [
   {id:'wait',  name:'Waitlist',     next:{label:'Call the seat in', act:'callin'}},
   {id:'due',   name:'Seat due in',  next:{label:'Seat arrived', act:'arrived'}},
+  {id:'parts', name:'Waiting on parts', next:{label:'Parts are in', act:'partsin'}},
   {id:'here',  name:'Seat arrived', next:{label:'Start work', act:'start'}},
   {id:'todo',  name:'To do',        next:{label:'Start work', act:'start'}},
   {id:'work',  name:'On the bench', next:{label:'Mark finished', act:'finish'}},
@@ -261,9 +262,9 @@ var Store = {
     {id:'o8', name:'Pete Lawson',    item:'Seam repair, dropped in',             src:'Local',        stage:'ready', total:95,  paid:0,   pay:'Invoice sent', ref:'Local',    place:'Collecting'},
     {id:'o9', name:'Stuart Kerr',    item:'DragonScale recover, Speedmaster',    src:'Seat builder', stage:'wait',  total:360, paid:100, pay:'Deposit paid', ref:'SB-1044', place:'Cardiff', date:'2026-11-02'},
     {id:'o10', name:'Nadia Hughes',  item:'Bobber seat recover, ribbed',         src:'Seat builder', stage:'wait',  total:340, paid:100, pay:'Deposit paid', ref:'SB-1047', place:'Norwich', date:'2026-11-20'},
-    {id:'o11', name:'Tomasz Nowak',  item:'V3 Springer kit',                     src:'Web',          stage:'todo',  total:370, paid:370, pay:'Paid',         ref:'Web 1014', place:'Gdansk, Poland'},
-    {id:'o12', name:'Bill Carter',   item:'V3 Springer kit',                     src:'Web',          stage:'todo',  total:394, paid:394, pay:'Paid',         ref:'Web 1015', place:'Austin TX, USA'},
-    {id:'o13', name:'Aiko Tanaka',   item:'V3 Springer kit',                     src:'Web',          stage:'todo',  total:415, paid:415, pay:'Paid',         ref:'Web 1016', place:'Osaka, Japan'}
+    {id:'o11', name:'Tomasz Nowak',  item:'V3 Springer kit',                     src:'Web',          stage:'parts', total:370, paid:370, pay:'Paid',         ref:'Web 1014', place:'Gdansk, Poland'},
+    {id:'o12', name:'Bill Carter',   item:'V3 Springer kit',                     src:'Web',          stage:'parts', total:394, paid:394, pay:'Paid',         ref:'Web 1015', place:'Austin TX, USA'},
+    {id:'o13', name:'Aiko Tanaka',   item:'V3 Springer kit',                     src:'Web',          stage:'parts', total:415, paid:415, pay:'Paid',         ref:'Web 1016', place:'Osaka, Japan'}
   ],
   jobs: [
     {id:'j1', when:'today', type:'email', title:'Reply to Callum Reid',          sub:'He asked: stapled or riveted cover?', order:'o1'},
@@ -393,7 +394,8 @@ function stageList(os, sid) {
 }
 function stackSheet(sid, item) {
   var list = Store.orders.filter(function (o) { return o.stage === sid && o.item === item; });
-  var moves = sid === 'todo' ? [['ready', 'Batch is in: move all ' + list.length + ' to Ready to go'], ['work', 'Move all to On the bench']]
+  var moves = sid === 'parts' ? [['ready', 'Batch is in: move all ' + list.length + ' to Ready to go']]
+    : sid === 'todo' ? [['ready', 'Move all ' + list.length + ' to Ready to go'], ['work', 'Move all to On the bench']]
     : sid === 'work' ? [['ready', 'Move all ' + list.length + ' to Ready to go']] : [];
   openSheet('<h2>' + esc(item) + '</h2><p class="lede">' + list.length + ' orders in ' + stage(sid).name + '</p>' +
     (moves.length ? '<div class="btnrow">' + moves.map(function (m, i) {
@@ -413,7 +415,8 @@ function groupsHtml() {
     var count = {}, seen = {}, cards = [];
     list.forEach(function (o) { count[o.item] = (count[o.item] || 0) + 1; });
     list.forEach(function (o) {
-      if (!q && s.id !== 'sent' && count[o.item] >= 3) {
+      // The waitlist is never folded: who is next in line matters there.
+      if (!q && s.id !== 'sent' && s.id !== 'wait' && count[o.item] >= 3) {
         if (seen[o.item]) return;
         seen[o.item] = 1;
         cards.push('<button class="ocard" data-act="stack" data-s="' + s.id + '" data-item="' + esc(o.item) + '"><span class="om"><span class="on">' + esc(o.item) + '</span><br><span class="oi">' + count[o.item] + ' orders. Tap to see them or move them together.</span></span><span class="pile">' + count[o.item] + '</span>' + ic('chev') + '</button>');
@@ -516,6 +519,7 @@ var STEP = {
     mail(o.name, 'Your seat has arrived', ['Hi ' + first(o.name) + ',', 'Your seat has arrived safely at the workshop.', 'I will be in touch if I have any questions before I start.', 'Thanks, Tom']) +
     '<p class="fine">Your approved "seat received" wording goes here. The photo is saved against the order.</p>', 'Send to ' + esc(first(o.name))); },
   start: function (o) { apply(o, 'start'); },
+  partsin: function (o) { apply(o, 'partsin'); },
   finish: function (o) { apply(o, 'finish'); },
   collected: function (o) { apply(o, 'collected'); },
   reopen: function (o) { apply(o, 'reopen'); },
@@ -531,6 +535,7 @@ var DONE = {
   callin:   function (o) { o.stage = 'due';   return first(o.name) + ' moved to Seat due in.'; },
   arrived:  function (o) { o.stage = 'here';  return first(o.name) + ' moved to Seat arrived.'; },
   start:    function (o) { o.stage = 'work';  return first(o.name) + ' is on the bench.'; },
+  partsin:  function (o) { o.stage = 'ready'; return first(o.name) + ' is ready to go.'; },
   finish:   function (o) { o.stage = 'ready'; return first(o.name) + ' is ready to go.'; },
   ship:     function (o) { o.stage = 'sent';  return first(o.name) + ' shipped and moved to Done.'; },
   collected:function (o) { o.stage = 'sent';  return first(o.name) + ' moved to Done.'; },
@@ -541,13 +546,14 @@ var DONE = {
 };
 var SENDS = {callin:1, arrived:1, ship:1, appt:1, xero:1, quote:1};
 function apply(o, key) {
-  var msg = DONE[key](o);
+  var was = o.stage, msg = DONE[key](o);
   Store.jobs.forEach(function (j) { if (j.order === o.id && j.auto === key) { j.done = true; save('tick', {id:j.id, done:true}); } });
-  save('stage', {id:o.id, stage:o.stage, pay:o.pay});
+  // Only the stage is saved. Pay status belongs to the sheet, so the app never writes it back.
+  if (o.stage !== was) save('stage', {id:o.id, stage:o.stage});
   if (live && SENDS[key]) save('queue', {action:key, order:o.id});
   // Finishing an order lines up its review request.
   var extra = '';
-  if (key === 'ship' || key === 'collected') { save('queue', {action:'review', order:o.id}); extra = ' Review request queued.'; }
+  if (key === 'ship' || key === 'collected') { save('queue', {action:'review', order:o.id}); extra = live ? ' Review request noted in the queue, not sent.' : ' Review request queued.'; }
   closeSheet(); render();
   toast((live ? (SENDS[key] ? 'Added to the queue. Nothing is sent yet. ' : '') : (SENDS[key] ? 'Sample only, nothing was sent. ' : 'Sample only. ')) + msg + extra);
 }
