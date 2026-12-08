@@ -1,0 +1,671 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1f1c1c">
+<meta name="robots" content="noindex,nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<script>window.DAYBRIEF_HOSTED = true;</script>
+<style>:root{padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Workshop Day Brief</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=League+Gothic&display=swap">
+<style>
+/* Layout: one-screen phone app. A dark "stage" plays the morning brief as tap-through cards;
+   behind it sit light working lists, one bottom bar, and one bottom sheet that every action uses. */
+:root{
+  --bg:#f7f7f7;--card:#ffffff;--ink:#272424;--mute:#6b6666;--line:#e0e0e0;
+  --accent:#0e8a8a;--on-accent:#ffffff;--accent-soft:#e7f4f4;--accent-deep:#0b6d6d;
+  --warn:#9b1c1c;--warn-soft:#fbeaea;--amber:#7a5200;--amber-soft:#fbf0d9;
+  --stage:#1f1c1c;--stage-fg:#f7f7f7;--stage-mute:#b3adad;--stage-line:#4a4444;--stage-accent:#4cc7c2;
+  --shade:rgba(20,16,16,.5);
+  --display:"League Gothic","Oswald","Arial Narrow",Impact,sans-serif;
+  --body:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#171515;--card:#232020;--ink:#f2efef;--mute:#a8a2a2;--line:#3a3535;
+  --accent:#2fb5b0;--on-accent:#0c1717;--accent-soft:#16302f;--accent-deep:#7fd6d2;
+  --warn:#f2a6a6;--warn-soft:#3b1b1b;--amber:#f0c868;--amber-soft:#3a2e12;
+  --stage:#0f0e0e;--stage-fg:#f7f7f7;--stage-mute:#a8a2a2;--stage-line:#383333;--stage-accent:#4cc7c2;
+  --shade:rgba(0,0,0,.65);color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#171515;--card:#232020;--ink:#f2efef;--mute:#a8a2a2;--line:#3a3535;
+  --accent:#2fb5b0;--on-accent:#0c1717;--accent-soft:#16302f;--accent-deep:#7fd6d2;
+  --warn:#f2a6a6;--warn-soft:#3b1b1b;--amber:#f0c868;--amber-soft:#3a2e12;
+  --stage:#0f0e0e;--stage-fg:#f7f7f7;--stage-mute:#a8a2a2;--stage-line:#383333;--stage-accent:#4cc7c2;
+  --shade:rgba(0,0,0,.65);color-scheme:dark}
+
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.4;overflow:hidden}
+*{box-sizing:border-box}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;text-align:left}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+ul{list-style:none;margin:0;padding:0}
+h1,h2,h3,p{margin:0}
+svg.i{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+#app{position:relative;height:100%;max-width:560px;margin:0 auto;display:flex;flex-direction:column;background:var(--bg)}
+.gut{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding-block:14px 8px}
+.top h1{font-family:var(--display);font-weight:400;font-size:40px;line-height:.95;letter-spacing:.02em;text-transform:uppercase}
+.top .date{color:var(--mute);font-size:13px;margin-top:2px}
+.sample{flex:none;font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:99px;background:var(--amber-soft);color:var(--amber)}
+
+main{flex:1;min-height:0;overflow-y:auto;padding-block:4px 96px}
+
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);background:var(--card)}
+.tab{display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 0 10px;font-size:11.5px;font-weight:600;color:var(--mute)}
+.tab[aria-current="page"]{color:var(--accent-deep)}
+.fab{position:absolute;right:max(16px,env(safe-area-inset-right,0px));bottom:76px;width:56px;height:56px;border-radius:18px;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;box-shadow:0 6px 16px var(--shade)}
+.fab svg.i{width:26px;height:26px;stroke-width:2.2}
+
+/* Today */
+.hero{display:flex;align-items:baseline;gap:10px;margin-top:6px}
+.hero b{font-family:var(--display);font-weight:400;font-size:64px;line-height:.9;font-variant-numeric:tabular-nums}
+.hero span{color:var(--mute)}
+.prog{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:10px}
+.prog i{display:block;height:100%;background:var(--accent);border-radius:3px;transition:width .4s}
+.sec{font-family:var(--display);font-weight:400;font-size:23px;letter-spacing:.04em;text-transform:uppercase;margin:24px 0 2px;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.sec small{font-family:var(--body);font-size:12.5px;color:var(--mute);letter-spacing:0;text-transform:none}
+.job{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}
+.tick{width:32px;height:32px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;flex:none;color:transparent;transition:background .2s,border-color .2s}
+.tick svg.i{width:18px;height:18px;stroke-width:2.6}
+.done .tick{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.jobmain{flex:1;min-width:0;display:flex;flex-direction:column;padding:2px 0}
+.jt{font-weight:600}
+.js{color:var(--mute);font-size:13px}
+.done .jt{text-decoration:line-through;color:var(--mute)}
+.jtype{color:var(--mute);display:flex}
+.waitrow{padding:11px 0;border-bottom:1px solid var(--line)}
+.empty{color:var(--mute);padding:14px 0}
+
+/* Orders */
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.stat b{display:block;font-family:var(--display);font-weight:400;font-size:34px;line-height:1;font-variant-numeric:tabular-nums}
+.stat span{font-size:12.5px;color:var(--mute)}
+.filters{display:flex;gap:8px;overflow-x:auto;padding-block:12px 4px;scrollbar-width:none}
+.fbtn{flex:none;padding:7px 12px;border-radius:99px;border:1px solid var(--line);background:var(--card);font-size:13px;font-weight:600}
+.fbtn[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.olist{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.ocard{display:flex;width:100%;gap:10px;align-items:center;padding:12px 12px 12px 14px;background:var(--card);border:1px solid var(--line);border-radius:10px}
+.ocard .om{flex:1;min-width:0}
+.on{font-weight:700;font-size:16px}
+.oi{color:var(--mute);font-size:13.5px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+.chip{font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--accent-soft);color:var(--accent-deep)}
+.chip.src{background:transparent;border:1px solid var(--line);color:var(--mute)}
+.chip.amber{background:var(--amber-soft);color:var(--amber)}
+.chip.warn{background:var(--warn-soft);color:var(--warn)}
+.ocard > svg.i{color:var(--mute)}
+.addrow{margin-top:14px}
+.search{width:100%;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px 12px;margin-top:10px}
+.showall{margin-top:8px}
+.pile{font-family:var(--display);font-size:34px;line-height:1;color:var(--accent-deep);font-variant-numeric:tabular-nums}
+.book{display:flex;gap:14px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
+.book b{font-family:var(--display);font-weight:400;font-size:30px;line-height:1;min-width:66px;font-variant-numeric:tabular-nums}
+.conn input{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px 12px;width:100%;margin-top:8px}
+
+/* Buttons and sheet */
+.btn{display:flex;justify-content:center;align-items:center;gap:8px;width:100%;padding:13px 14px;border-radius:12px;border:1px solid var(--line);font-weight:600;background:var(--card);text-align:center}
+.btn.pri{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-size:17px;padding:16px 14px}
+.btn.quiet{border-style:dashed;color:var(--mute)}
+.btnrow{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.scrim{position:fixed;inset:0;background:var(--shade);z-index:40;display:flex;align-items:flex-end;justify-content:center}
+.panel{width:100%;max-width:560px;max-height:90%;overflow-y:auto;background:var(--card);border-radius:18px 18px 0 0;padding:8px max(18px,env(safe-area-inset-left,0px)) calc(22px + env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-right,0px));animation:up .28s cubic-bezier(.2,.8,.2,1)}
+.grab{width:40px;height:4px;border-radius:2px;background:var(--line);margin:4px auto 12px}
+.panel h2{font-family:var(--display);font-weight:400;font-size:34px;line-height:1;letter-spacing:.02em;text-transform:uppercase}
+.lede{color:var(--mute);margin-top:4px}
+.fine{color:var(--mute);font-size:12.5px;margin-top:10px}
+.track{display:flex;gap:4px;margin:16px 0 6px}
+.track i{flex:1;height:5px;border-radius:3px;background:var(--line)}
+.track i.on{background:var(--accent)}
+.stagel{font-size:13px;font-weight:600}
+.stagel span{color:var(--mute);font-weight:400}
+.money{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.money div{border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.money b{display:block;font-size:17px;font-variant-numeric:tabular-nums}
+.money span{font-size:12px;color:var(--mute)}
+.mail{border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:14px;background:var(--bg)}
+.mail .mh{font-size:12.5px;color:var(--mute);border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:8px}
+.mail .mh b{color:var(--ink)}
+.mail p + p{margin-top:8px}
+.photo{display:flex;align-items:center;gap:12px;margin-top:14px;border:1px dashed var(--line);border-radius:10px;padding:10px 12px}
+.photo img{width:56px;height:56px;object-fit:cover;border-radius:8px}
+.photo label{flex:1;min-width:0;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:8px}
+.photo input{position:absolute;opacity:0;width:1px;height:1px}
+.quote{border:1px solid var(--line);border-radius:10px;padding:14px;margin-top:14px}
+.quote.wait{display:flex;align-items:center;gap:10px;color:var(--mute)}
+.spin{width:18px;height:18px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--accent);animation:spin .8s linear infinite}
+.qrow{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.qprice{font-family:var(--display);font-size:38px;line-height:1;font-variant-numeric:tabular-nums}
+.pick{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.qa{display:flex;align-items:center;gap:12px;width:100%;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.qa .qi{width:40px;height:40px;border-radius:12px;background:var(--accent-soft);color:var(--accent-deep);display:grid;place-items:center;flex:none}
+.qa b{display:block}
+.qa span{color:var(--mute);font-size:13px}
+form .f{display:flex;flex-direction:column;gap:4px;margin-top:12px}
+form label{font-size:13px;font-weight:600}
+form input[type="text"],form input[type="number"],form textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 12px;width:100%}
+form textarea{min-height:84px;resize:vertical}
+.check{flex-direction:row!important;align-items:center;gap:10px!important}
+.check input{width:20px;height:20px;accent-color:var(--accent)}
+.err{color:var(--warn);font-size:13px;margin-top:8px}
+.seg3{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:10px}
+.seg3 button{padding:10px 4px;text-align:center;font-weight:600;font-size:13.5px;background:var(--card)}
+.seg3 button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.note{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:10px}
+.note li{padding:4px 0 4px 16px;position:relative}
+.note li::before{content:"";position:absolute;left:2px;top:13px;width:5px;height:5px;border-radius:50%;background:var(--accent)}
+.toast{position:fixed;left:max(16px,env(safe-area-inset-left,0px));right:max(16px,env(safe-area-inset-right,0px));margin:0 auto;width:fit-content;max-width:480px;bottom:calc(88px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:10px;font-size:13.5px;z-index:60;text-align:center;animation:up .25s}
+
+/* Morning brief */
+.brief{position:fixed;inset:0;z-index:50;background:var(--stage);color:var(--stage-fg);display:flex;flex-direction:column;
+  padding:calc(env(safe-area-inset-top,0px) + 14px) max(22px,env(safe-area-inset-left,0px)) calc(env(safe-area-inset-bottom,0px) + 22px) max(22px,env(safe-area-inset-right,0px));
+  cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none}
+.segs{display:flex;gap:4px}
+.segs i{flex:1;height:3px;border-radius:2px;background:var(--stage-line)}
+.segs i.on{background:var(--stage-fg)}
+.bbar{display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:13px;color:var(--stage-mute)}
+.bbar button{padding:6px 0 6px 12px;color:var(--stage-mute);font-weight:600}
+.bcard{flex:1;min-height:0;display:flex;flex-direction:column;max-width:520px;width:100%;margin:0 auto;padding-top:7vh;overflow:hidden}
+.bcard > *{animation:rise .5s both;animation-delay:calc(var(--i,0) * 70ms)}
+.kick{font-size:13px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--stage-accent)}
+.btitle{font-family:var(--display);font-weight:400;font-size:clamp(58px,17vw,96px);line-height:.92;letter-spacing:.01em;text-transform:uppercase;margin-top:10px;text-wrap:balance}
+.bline{font-size:18px;color:var(--stage-mute);margin-top:16px;max-width:30ch}
+.blist{margin-top:22px}
+.bitem{display:flex;gap:12px;align-items:flex-start;padding:11px 0;border-bottom:1px solid var(--stage-line);animation:rise .45s both;animation-delay:calc(var(--i,0) * 70ms + 160ms)}
+.bitem svg.i{color:var(--stage-accent);margin-top:1px}
+.bitem b{display:block;font-size:17px;font-weight:600}
+.bitem span{color:var(--stage-mute);font-size:14px}
+.bmore{color:var(--stage-mute);font-size:14px;padding-top:10px}
+.bfoot{margin-top:auto;padding-top:16px;text-align:center;font-size:13px;color:var(--stage-mute)}
+.bgo{display:flex;justify-content:center;width:100%;padding:17px;border-radius:14px;background:var(--stage-accent);color:var(--stage);font-weight:700;font-size:18px;margin-top:28px}
+
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes up{from{opacity:0;transform:translateY(24px)}to{opacity:1}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+</head>
+<body>
+<div id="app">
+  <header class="top gut">
+    <div><h1 id="title">Today</h1><div class="date" id="date"></div></div>
+    <span class="sample" id="sample">Sample data</span>
+  </header>
+  <main class="gut" id="view" tabindex="-1"></main>
+  <button class="fab" data-act="quick" aria-label="Quick actions" id="fab"></button>
+  <nav class="tabs" id="tabs" aria-label="Sections"></nav>
+</div>
+<div class="scrim" id="scrim" hidden><div class="panel" id="panel" role="dialog" aria-modal="true" tabindex="-1"></div></div>
+<div class="toast" id="toast" role="status" hidden></div>
+<div class="brief" id="brief" role="dialog" aria-label="Morning brief"></div>
+
+<script>
+(function () {
+'use strict';
+var $ = function (s, r) { return (r || document).querySelector(s); };
+var ESC = {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'};
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ESC[c]; }); }
+function money(n) { n = Number(n) || 0; return '£' + n.toLocaleString('en-GB', {minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2}); }
+
+var ICON = {
+  email:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+  seat:'<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
+  ship:'<path d="M2 7h11v9H2zM13 10h4l4 3v3h-8z"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>',
+  call:'<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18h2"/>',
+  bench:'<circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><path d="M8 7.5 20 17M8 16.5 20 7"/>',
+  admin:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6"/>',
+  wait:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  check:'<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  chev:'<path d="m9 6 6 6-6 6"/>',
+  today:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',
+  orders:'<path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>',
+  more:'<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>',
+  camera:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+  cal:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>'
+};
+function ic(n) { return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">' + (ICON[n] || ICON.admin) + '</svg>'; }
+
+var STAGES = [
+  {id:'wait',  name:'Waitlist',     next:{label:'Call the seat in', act:'callin'}},
+  {id:'due',   name:'Seat due in',  next:{label:'Seat arrived', act:'arrived'}},
+  {id:'here',  name:'Seat arrived', next:{label:'Start work', act:'start'}},
+  {id:'todo',  name:'To do',        next:{label:'Start work', act:'start'}},
+  {id:'work',  name:'On the bench', next:{label:'Mark finished', act:'finish'}},
+  {id:'ready', name:'Ready to go',  next:{label:'Book delivery', act:'ship'}},
+  {id:'sent',  name:'Done',         next:null}
+];
+function stage(id) { for (var i = 0; i < STAGES.length; i++) if (STAGES[i].id === id) return STAGES[i]; return STAGES[0]; }
+function stageIx(id) { for (var i = 0; i < STAGES.length; i++) if (STAGES[i].id === id) return i; return 0; }
+
+/* ---- Data layer. The live app swaps this object for calls to the Google Sheet. ---- */
+var Store = {
+  orders: [
+    {id:'o1', name:'Callum Reid',    item:'Bobber seat recover, diamond stitch', src:'Seat builder', stage:'due',   total:385, paid:100, pay:'Deposit paid', ref:'SB-1042', place:'Leeds'},
+    {id:'o2', name:'Morag Sinclair', item:'Gel conversion, KTM 890 seat',        src:'Gel',          stage:'due',   total:168, paid:168, pay:'Paid',         ref:'Web 1011', place:'Inverness'},
+    {id:'o3', name:'Dev Patel',      item:'Tuck and roll recover, Bonneville',   src:'Seat builder', stage:'here',  total:420, paid:420, pay:'Paid',         ref:'SB-1038', place:'Bristol'},
+    {id:'o4', name:'Hamish Boyd',    item:'Gel conversion with heated pad',      src:'Gel',          stage:'work',  total:235, paid:235, pay:'Paid',         ref:'Web 1007', place:'Perth'},
+    {id:'o5', name:'Rosa Marin',     item:'Diamond seat for Bobber, tan',        src:'Web',          stage:'todo',  total:345, paid:345, pay:'Paid',         ref:'Web 1009', place:'Madrid, Spain'},
+    {id:'o6', name:'Forth Valley Riders', item:'Two giveaway seats with club logo', src:'Local',     stage:'work',  total:620, paid:0,   pay:'Not invoiced', ref:'Local',    place:'Drops in'},
+    {id:'o7', name:'Ingrid Larsen',  item:'V3 Springer kit',                     src:'Web',          stage:'ready', total:289, paid:289, pay:'Paid',         ref:'Web 1012', place:'Bergen, Norway'},
+    {id:'o8', name:'Pete Lawson',    item:'Seam repair, dropped in',             src:'Local',        stage:'ready', total:95,  paid:0,   pay:'Invoice sent', ref:'Local',    place:'Collecting'},
+    {id:'o9', name:'Stuart Kerr',    item:'DragonScale recover, Speedmaster',    src:'Seat builder', stage:'wait',  total:360, paid:100, pay:'Deposit paid', ref:'SB-1044', place:'Cardiff', date:'2026-11-02'},
+    {id:'o10', name:'Nadia Hughes',  item:'Bobber seat recover, ribbed',         src:'Seat builder', stage:'wait',  total:340, paid:100, pay:'Deposit paid', ref:'SB-1047', place:'Norwich', date:'2026-11-20'},
+    {id:'o11', name:'Tomasz Nowak',  item:'V3 Springer kit',                     src:'Web',          stage:'todo',  total:370, paid:370, pay:'Paid',         ref:'Web 1014', place:'Gdansk, Poland'},
+    {id:'o12', name:'Bill Carter',   item:'V3 Springer kit',                     src:'Web',          stage:'todo',  total:394, paid:394, pay:'Paid',         ref:'Web 1015', place:'Austin TX, USA'},
+    {id:'o13', name:'Aiko Tanaka',   item:'V3 Springer kit',                     src:'Web',          stage:'todo',  total:415, paid:415, pay:'Paid',         ref:'Web 1016', place:'Osaka, Japan'}
+  ],
+  jobs: [
+    {id:'j1', when:'today', type:'email', title:'Reply to Callum Reid',          sub:'He asked: stapled or riveted cover?', order:'o1'},
+    {id:'j2', when:'today', type:'seat',  title:'Seat due in: Morag Sinclair',   sub:'Gel conversion, KTM 890', order:'o2', auto:'arrived'},
+    {id:'j3', when:'today', type:'ship',  title:'Book delivery for Ingrid Larsen', sub:'V3 Springer kit to Norway', order:'o7', auto:'ship'},
+    {id:'j4', when:'today', type:'bench', title:'Finish Hamish Boyd’s gel seat', sub:'Heated pad still to fit', order:'o4', auto:'finish'},
+    {id:'j5', when:'today', type:'call',  title:'Text Pete Lawson',              sub:'Seam repair is ready to collect', order:'o8'},
+    {id:'j6', when:'week',  type:'call',  title:'Ring the foam supplier',        sub:'Ask about the 5 mm lead time'},
+    {id:'j7', when:'week',  type:'admin', title:'Invoice Forth Valley Riders',   sub:'Two giveaway seats, through Xero', order:'o6', auto:'xero'},
+    {id:'j8', when:'week',  type:'bench', title:'Cut covers for Rosa Marin',     sub:'Diamond seat, tan leather', order:'o5'},
+    {id:'j9', when:'week',  type:'email', title:'Review a new seat builder request', sub:'Came in overnight'},
+    {id:'j10',when:'week',  type:'admin', title:'Order black thread and 5 mm foam', sub:'Running low'}
+  ],
+  waiting: [
+    {title:'Stuart Kerr to pay his balance', sub:'Call-in email goes out when his turn comes'},
+    {title:'Forth Valley Riders to confirm logo artwork', sub:'Asked on Friday'},
+    {title:'Leather supplier to quote for tan hides', sub:'Chase if nothing by Thursday'}
+  ],
+  drafts: [
+    {id:'d1', to:'Dev Patel', subject:'Thread colour for your seat', by:'Grokbot', body:'Hi Dev,\nYour seat is stripped and the new foam is shaped. Before I stitch the cover, can you confirm you want the grey thread?\nThanks, Tom'},
+    {id:'d2', to:'Callum Reid', subject:'Stapled or riveted cover', by:'Claude', body:'Hi Callum,\nGood question. I can do either. Riveted looks closer to the original, and stapled sits a little flatter. Which would you like?\nThanks, Tom'}
+  ],
+  bookings: [
+    {time:'14:00', name:'Pete Lawson', what:'Collecting his seam repair'}
+  ]
+};
+function draft(id) { for (var i = 0; i < Store.drafts.length; i++) if (Store.drafts[i].id === id) return Store.drafts[i]; return null; }
+function order(id) { for (var i = 0; i < Store.orders.length; i++) if (Store.orders[i].id === id) return Store.orders[i]; return null; }
+function job(id) { for (var i = 0; i < Store.jobs.length; i++) if (Store.jobs[i].id === id) return Store.jobs[i]; return null; }
+function owed(o) { return Math.max(0, o.total - o.paid); }
+function first(n) { return String(n).split(' ')[0]; }
+
+/* Live mode: the hosted app talks to the Apps Script web app. The preview has no address, so it stays on sample data. */
+var LIVE = {url:'', key:''}, live = false;
+try { LIVE.url = localStorage.getItem('db.url') || ''; LIVE.key = localStorage.getItem('db.key') || ''; } catch (e) {}
+function api(action, data) {
+  if (!LIVE.url) return Promise.resolve(null);
+  return fetch(LIVE.url, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify({key:LIVE.key, action:action, data:data || {}})})
+    .then(function (r) { return r.json(); });
+}
+function save(action, data) {
+  if (!live) return;
+  api(action, data).then(function (d) { if (!d || !d.ok) toast('That did not save. Check your signal and try again.'); })
+    .catch(function () { toast('That did not save. Check your signal and try again.'); });
+}
+function loadLive(replay) {
+  if (!LIVE.url) return;
+  api('data').then(function (d) {
+    if (!d || !d.ok) { toast(d && d.error ? d.error : 'Could not load your data.'); return; }
+    Store.orders = d.orders || []; Store.jobs = d.jobs || []; Store.waiting = d.waiting || [];
+    Store.drafts = d.drafts || []; Store.bookings = d.bookings || []; live = true;
+    $('#sample').hidden = true; render();
+    if (replay && !$('#brief').hidden) playBrief();
+  }).catch(function () { toast('Could not reach your sheet. Showing sample data.'); });
+}
+
+var state = {tab:'today', filter:'all', demo:'auto', bi:0, q:'', open:{}};
+var now = new Date();
+var dateLine = now.toLocaleDateString('en-GB', {weekday:'long', day:'numeric', month:'long'});
+function isMon() { return state.demo === 'mon' || (state.demo === 'auto' && now.getDay() === 1); }
+function hello() { var h = now.getHours(); return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; }
+
+/* ---------------- Views ---------------- */
+function jobRow(j) {
+  return '<li class="job' + (j.done ? ' done' : '') + '">' +
+    '<button class="tick" data-act="tick" data-id="' + j.id + '" aria-pressed="' + (j.done ? 'true' : 'false') + '" aria-label="Done: ' + esc(j.title) + '">' + ic('check') + '</button>' +
+    '<button class="jobmain" data-act="job" data-id="' + j.id + '"><span class="jt">' + esc(j.title) + '</span><span class="js">' + esc(j.sub) + '</span></button>' +
+    '<span class="jtype">' + ic(j.type) + '</span></li>';
+}
+function viewToday() {
+  var t = Store.jobs.filter(function (j) { return j.when === 'today'; });
+  var w = Store.jobs.filter(function (j) { return j.when === 'week'; });
+  var d = t.filter(function (j) { return j.done; }).length;
+  var left = w.filter(function (j) { return !j.done; }).length;
+  var none = '<p class="empty">Nothing listed yet.</p>';
+  var book = Store.bookings.length ? '<h2 class="sec">At the workshop today</h2><ul>' + Store.bookings.map(function (b) {
+    return '<li class="book"><b>' + esc(b.time) + '</b><span><span class="jt">' + esc(b.name) + '</span><br><span class="js">' + esc(b.what) + '</span></span></li>'; }).join('') + '</ul>' : '';
+  var dr = Store.drafts.length ? '<h2 class="sec">Emails to approve <small>' + Store.drafts.length + '</small></h2><div class="olist">' + Store.drafts.map(function (x) {
+    return '<button class="ocard" data-act="draft" data-id="' + esc(x.id) + '"><span class="om"><span class="on">To ' + esc(x.to) + '</span><br><span class="oi">' + esc(x.subject) + '</span>' +
+      '<span class="chips"><span class="chip src">Written by ' + esc(x.by) + '</span></span></span>' + ic('chev') + '</button>'; }).join('') + '</div>' : '';
+  return '<div class="hero"><b>' + d + '/' + t.length + '</b><span>' + (!t.length ? 'No jobs listed for today' : d === t.length ? 'Today is clear. Nice work.' : 'of today’s jobs done') + '</span></div>' +
+    '<div class="prog"><i style="width:' + (t.length ? Math.round(d / t.length * 100) : 0) + '%"></i></div>' + book +
+    '<h2 class="sec">Today</h2>' + (t.length ? '<ul>' + t.map(jobRow).join('') + '</ul>' : none) + dr +
+    '<h2 class="sec">Still this week <small>' + left + ' to go</small></h2>' + (w.length ? '<ul>' + w.map(jobRow).join('') + '</ul>' : none) +
+    '<h2 class="sec">Waiting on others</h2>' + (Store.waiting.length ? '<ul>' + Store.waiting.map(function (x) {
+      return '<li class="waitrow"><span class="jt">' + esc(x.title) + '</span><br><span class="js">' + esc(x.sub) + '</span></li>'; }).join('') + '</ul>' : none);
+}
+function payChip(o) {
+  var c = o.pay === 'Paid' ? '' : o.pay === 'Not invoiced' ? ' warn' : ' amber';
+  var txt = o.pay === 'Paid' || !owed(o) ? o.pay : o.pay + ', ' + money(owed(o)) + ' owed';
+  return '<span class="chip' + c + '">' + esc(txt) + '</span>';
+}
+function orderCard(o, tag) {
+  return '<button class="ocard" data-act="order" data-id="' + esc(o.id) + '"><span class="om"><span class="on">' + esc(o.name) + '</span><br><span class="oi">' + esc(o.item) + '</span>' +
+    '<span class="chips">' + (typeof tag === 'string' ? '<span class="chip">' + tag + '</span>' : '') + '<span class="chip src">' + esc(o.src) + '</span>' + payChip(o) + '</span></span>' + ic('chev') + '</button>';
+}
+/* The waitlist runs oldest deposit first, so the top card is whoever is next. */
+function stageList(os, sid) {
+  var list = os.filter(function (o) { return o.stage === sid; });
+  if (sid === 'wait') list.sort(function (a, b) { return String(a.date || '9') < String(b.date || '9') ? -1 : 1; });
+  return list;
+}
+function stackSheet(sid, item) {
+  var list = Store.orders.filter(function (o) { return o.stage === sid && o.item === item; });
+  var moves = sid === 'todo' ? [['ready', 'Batch is in: move all ' + list.length + ' to Ready to go'], ['work', 'Move all to On the bench']]
+    : sid === 'work' ? [['ready', 'Move all ' + list.length + ' to Ready to go']] : [];
+  openSheet('<h2>' + esc(item) + '</h2><p class="lede">' + list.length + ' orders in ' + stage(sid).name + '</p>' +
+    (moves.length ? '<div class="btnrow">' + moves.map(function (m, i) {
+      return '<button class="btn' + (i ? '' : ' pri') + '" data-act="batch" data-s="' + sid + '" data-to="' + m[0] + '" data-item="' + esc(item) + '">' + m[1] + '</button>'; }).join('') + '</div>' : '') +
+    '<div class="pick">' + list.map(function (o) { return orderCard(o); }).join('') + '</div>');
+}
+/* "Current" hides finished orders. Long stages show four cards until opened, so the page stays short. */
+function groupsHtml() {
+  var f = state.filter, q = state.q.toLowerCase(), h = '';
+  var os = Store.orders.filter(function (o) { return !q || (o.name + ' ' + o.item + ' ' + o.ref + ' ' + o.place).toLowerCase().indexOf(q) >= 0; });
+  var line = stageList(Store.orders, 'wait').map(function (o) { return o.id; });
+  STAGES.forEach(function (s) {
+    if (f === 'all' ? (s.id === 'sent' && !q) : f !== s.id) return;
+    var list = stageList(os, s.id);
+    if (!list.length && (f === 'all' || q)) return;
+    // Three or more of the same item fold into one card, so a batch of kits is one line.
+    var count = {}, seen = {}, cards = [];
+    list.forEach(function (o) { count[o.item] = (count[o.item] || 0) + 1; });
+    list.forEach(function (o) {
+      if (!q && s.id !== 'sent' && count[o.item] >= 3) {
+        if (seen[o.item]) return;
+        seen[o.item] = 1;
+        cards.push('<button class="ocard" data-act="stack" data-s="' + s.id + '" data-item="' + esc(o.item) + '"><span class="om"><span class="on">' + esc(o.item) + '</span><br><span class="oi">' + count[o.item] + ' orders. Tap to see them or move them together.</span></span><span class="pile">' + count[o.item] + '</span>' + ic('chev') + '</button>');
+      } else {
+        var pos = s.id === 'wait' ? line.indexOf(o.id) : -1;
+        cards.push(orderCard(o, pos === 0 ? 'Next up' : pos > 0 ? 'No. ' + (pos + 1) + ' in line' : null));
+      }
+    });
+    var shown = state.open[s.id] || f !== 'all' || q ? cards : cards.slice(0, 4);
+    h += '<h2 class="sec">' + s.name + ' <small>' + list.length + '</small></h2>' +
+      (cards.length ? '<div class="olist">' + shown.join('') + '</div>' : '<p class="empty">Nobody at this stage.</p>');
+    if (cards.length > shown.length) h += '<button class="btn quiet showall" data-act="showall" data-s="' + s.id + '">Show all ' + list.length + '</button>';
+  });
+  return h || '<p class="empty">No orders match.</p>';
+}
+function viewOrders() {
+  var os = Store.orders, f = state.filter;
+  var cur = os.filter(function (o) { return o.stage !== 'sent'; });
+  var owe = cur.reduce(function (s, o) { return s + owed(o); }, 0);
+  var h = '<div class="stats"><div class="stat"><b>' + cur.length + '</b><span>current orders</span></div><div class="stat"><b>' + money(owe) + '</b><span>still owed to you</span></div></div>';
+  h += '<input type="search" id="q" class="search" placeholder="Find a customer or order" aria-label="Find a customer or order" value="' + esc(state.q) + '">';
+  h += '<div class="filters"><button class="fbtn" data-act="filter" data-f="all" aria-pressed="' + (f === 'all') + '">Current ' + cur.length + '</button>' +
+    STAGES.map(function (s) { var n = os.filter(function (o) { return o.stage === s.id; }).length;
+      if (!n && s.id !== 'sent') return '';
+      return '<button class="fbtn" data-act="filter" data-f="' + s.id + '" aria-pressed="' + (f === s.id) + '">' + s.name + ' ' + n + '</button>'; }).join('') + '</div>';
+  return h + '<div id="ogroups">' + groupsHtml() + '</div>' +
+    '<div class="addrow"><button class="btn quiet" data-act="addlocal">' + ic('plus') + 'Add a phone or drop-in order</button></div>';
+}
+function viewMore() {
+  var d = state.demo;
+  function seg(v, l) { return '<button data-act="demo" data-v="' + v + '" aria-pressed="' + (d === v) + '">' + l + '</button>'; }
+  return '<h2 class="sec">Morning brief</h2><p class="js">On a Monday the brief opens with the whole week. Other days it opens with today, then what is left this week.</p>' +
+    '<div class="seg3">' + seg('auto', 'By the date') + seg('mon', 'Monday') + seg('day', 'Other day') + '</div>' +
+    '<div class="btnrow"><button class="btn pri" data-act="replay">Play the brief</button></div>' +
+    (window.DAYBRIEF_HOSTED ? '<h2 class="sec">Your sheet</h2><p class="js">' + (live ? 'Connected. Showing your real jobs and orders.' : 'Paste the web app address and key from the setup step.') + '</p>' +
+      '<div class="conn"><input type="url" id="c-url" placeholder="Web app address" aria-label="Web app address" value="' + esc(LIVE.url) + '"><input type="password" id="c-key" placeholder="Key" aria-label="Key" autocomplete="off"></div>' +
+      '<div class="btnrow"><button class="btn" data-act="connect">Connect</button></div>' : '') +
+    (live ? '' : '<h2 class="sec">About this preview</h2><ul class="note">' +
+    '<li>Every name, order and price here is made up.</li>' +
+    '<li>Buttons show each step, but nothing is emailed, bought or saved.</li>' +
+    '<li>The live version reads your real jobs and orders from a Google Sheet that Claude and Grokbot fill in.</li>' +
+    '<li>Installed on your home screen, it opens full screen with no browser bar.</li></ul>' +
+    '<h2 class="sec">Gmail links</h2><ul class="note">' +
+    '<li>In the live app, tapping an email job opens that thread or draft outside the app.</li>' +
+    '<li>That can only be tested once the app is on your phone, so it is the first test in the live build.</li></ul>');
+}
+var TABS = [['today', 'Today'], ['orders', 'Orders'], ['more', 'More']];
+function render() {
+  $('#title').textContent = state.tab === 'today' ? 'Today' : state.tab === 'orders' ? 'Orders' : 'More';
+  $('#date').textContent = dateLine;
+  $('#view').innerHTML = state.tab === 'today' ? viewToday() : state.tab === 'orders' ? viewOrders() : viewMore();
+  $('#tabs').innerHTML = TABS.map(function (t) {
+    return '<button class="tab" data-act="tab" data-t="' + t[0] + '"' + (state.tab === t[0] ? ' aria-current="page"' : '') + '>' + ic(t[0]) + t[1] + '</button>'; }).join('');
+}
+
+/* ---------------- Sheet and toast ---------------- */
+function openSheet(html) { $('#panel').innerHTML = '<div class="grab"></div>' + html; $('#scrim').hidden = false; $('#panel').scrollTop = 0; $('#panel').focus(); }
+function closeSheet() { $('#scrim').hidden = true; $('#panel').innerHTML = ''; }
+var toastT;
+function toast(msg) { var t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { t.hidden = true; }, 3600); }
+
+function mail(to, subject, paras) {
+  return '<div class="mail"><div class="mh">To <b>' + esc(to) + '</b><br>Subject <b>' + esc(subject) + '</b></div>' +
+    paras.map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('') + '</div>';
+}
+function sheetOrder(o) {
+  var s = stage(o.stage), ix = stageIx(o.stage);
+  var h = '<h2>' + esc(o.name) + '</h2><p class="lede">' + esc(o.item) + '</p>' +
+    '<div class="chips"><span class="chip src">' + esc(o.src) + '</span><span class="chip src">' + esc(o.ref) + '</span><span class="chip src">' + esc(o.place) + '</span></div>' +
+    '<div class="track">' + STAGES.map(function (x, i) { return '<i' + (i <= ix ? ' class="on"' : '') + '></i>'; }).join('') + '</div>' +
+    '<div class="stagel">' + s.name + (s.next ? ' <span>· next: ' + s.next.label.toLowerCase() + '</span>' : '') + '</div>' +
+    '<div class="money"><div><span>Total</span><b>' + money(o.total) + '</b></div><div><span>Paid</span><b>' + money(o.paid) + '</b></div><div><span>Owed</span><b>' + money(owed(o)) + '</b></div></div>' +
+    '<div class="btnrow">';
+  if (s.next) h += '<button class="btn pri" data-act="step" data-s="' + s.next.act + '" data-id="' + o.id + '">' + s.next.label + '</button>';
+  if (o.src === 'Local' && o.pay === 'Not invoiced') h += '<button class="btn" data-act="step" data-s="xero" data-id="' + o.id + '">Invoice through Xero</button>';
+  h += '<button class="btn" data-act="step" data-s="appt" data-id="' + o.id + '">Send workshop appointment link</button>' +
+    '<button class="btn" data-act="emails" data-id="' + o.id + '">' + ic('email') + 'Open emails with ' + esc(first(o.name)) + '</button>' +
+    (o.stage === 'sent' ? '<button class="btn quiet" data-act="step" data-s="reopen" data-id="' + o.id + '">Reopen this order</button>'
+      : '<button class="btn quiet" data-act="step" data-s="collected" data-id="' + o.id + '">' + ic('check') + 'Mark as done</button>') + '</div>';
+  if (o.notes) h += '<p class="fine">' + esc(o.notes) + '</p>';
+  openSheet(h);
+}
+function confirmSheet(o, key, title, body, label) {
+  openSheet('<h2>' + title + '</h2><p class="lede">' + esc(o.name) + ' · ' + esc(o.item) + '</p>' + body +
+    '<div class="btnrow"><button class="btn pri" data-act="do" data-s="' + key + '" data-id="' + o.id + '">' + label + '</button><button class="btn" data-act="close">Not now</button></div>');
+}
+var STEP = {
+  callin: function (o) { confirmSheet(o, 'callin', 'Call the seat in', mail(o.name, 'Your seat is next', ['Hi ' + first(o.name) + ',', 'Your seat is next on my list. Please send it in when you are ready.', 'Balance to pay before I start: ' + money(owed(o)) + '.', 'Thanks, Tom']) + '<p class="fine">The live app sends your existing call-in email with the balance link.</p>', 'Send call-in email'); },
+  arrived: function (o) { confirmSheet(o, 'arrived', 'Seat arrived',
+    '<div class="photo"><img id="photoPrev" alt="" hidden><label for="photoIn">' + ic('camera') + '<span id="photoTxt">Add a photo of the label (optional)</span></label><input type="file" id="photoIn" accept="image/*" capture="environment"></div>' +
+    mail(o.name, 'Your seat has arrived', ['Hi ' + first(o.name) + ',', 'Your seat has arrived safely at the workshop.', 'I will be in touch if I have any questions before I start.', 'Thanks, Tom']) +
+    '<p class="fine">Your approved "seat received" wording goes here. The photo is saved against the order.</p>', 'Send to ' + esc(first(o.name))); },
+  start: function (o) { apply(o, 'start'); },
+  finish: function (o) { apply(o, 'finish'); },
+  collected: function (o) { apply(o, 'collected'); },
+  reopen: function (o) { apply(o, 'reopen'); },
+  ship: function (o) {
+    openSheet('<h2>Book delivery</h2><p class="lede">' + esc(o.name) + ' · ' + esc(o.item) + ' · ' + esc(o.place) + '</p><div class="quote wait" id="quote"><span class="spin"></span>Getting a price…</div><p class="fine">In the live app, Claude gets the price from Easyship and sends it here. Nothing is bought until you tap Buy.</p>');
+    setTimeout(function () { var q = $('#quote'); if (!q) return; q.className = 'quote';
+      q.innerHTML = '<div class="qrow"><b>FedEx Economy</b><span class="qprice">£7.56</span></div><div class="fine">Sample price · 3 to 5 working days</div><div class="btnrow"><button class="btn pri" data-act="do" data-s="ship" data-id="' + o.id + '">Buy label for £7.56</button><button class="btn" data-act="close">Not now</button></div>'; }, 1300);
+  },
+  appt: function (o) { confirmSheet(o, 'appt', 'Workshop appointment', mail(o.name, 'Book a time at the workshop', ['Hi ' + first(o.name) + ',', 'You can pick a time that suits you on my booking page.', 'Thanks, Tom']) + '<p class="fine">The live app adds the link to your workshop booking page.</p>', 'Send to ' + esc(first(o.name))); },
+  xero: function (o) { confirmSheet(o, 'xero', 'Xero invoice', '<div class="mail"><div class="mh">Invoice to <b>' + esc(o.name) + '</b></div><div class="qrow"><span>' + esc(o.item) + '</span><b>' + money(o.total) + '</b></div></div><p class="fine">Xero can be read from here today. Creating invoices needs a connection that is not set up yet.</p>', 'Create draft invoice'); }
+};
+var DONE = {
+  callin:   function (o) { o.stage = 'due';   return first(o.name) + ' moved to Seat due in.'; },
+  arrived:  function (o) { o.stage = 'here';  return first(o.name) + ' moved to Seat arrived.'; },
+  start:    function (o) { o.stage = 'work';  return first(o.name) + ' is on the bench.'; },
+  finish:   function (o) { o.stage = 'ready'; return first(o.name) + ' is ready to go.'; },
+  ship:     function (o) { o.stage = 'sent';  return first(o.name) + ' shipped and moved to Done.'; },
+  collected:function (o) { o.stage = 'sent';  return first(o.name) + ' moved to Done.'; },
+  reopen:   function (o) { o.stage = 'todo';  return first(o.name) + ' is back in To do.'; },
+  appt:     function (o) { return 'Appointment link for ' + first(o.name) + '.'; },
+  xero:     function (o) { o.pay = 'Invoice sent'; return 'Invoice for ' + first(o.name) + ' drafted.'; }
+};
+var SENDS = {callin:1, arrived:1, ship:1, appt:1, xero:1};
+function apply(o, key) {
+  var msg = DONE[key](o);
+  Store.jobs.forEach(function (j) { if (j.order === o.id && j.auto === key) { j.done = true; save('tick', {id:j.id, done:true}); } });
+  save('stage', {id:o.id, stage:o.stage, pay:o.pay});
+  if (live && SENDS[key]) save('queue', {action:key, order:o.id});
+  // Finishing an order lines up its review request.
+  var extra = '';
+  if (key === 'ship' || key === 'collected') { save('queue', {action:'review', order:o.id}); extra = ' Review request queued.'; }
+  closeSheet(); render();
+  toast((live ? (SENDS[key] ? 'Added to the queue. Nothing is sent yet. ' : '') : (SENDS[key] ? 'Sample only, nothing was sent. ' : 'Sample only. ')) + msg + extra);
+}
+function pickSheet(title, list, key, none) {
+  openSheet('<h2>' + title + '</h2><p class="lede">Who is it for?</p><div class="pick">' + (list.length ? list.map(function (o) {
+    return '<button class="qa" data-act="step" data-s="' + key + '" data-id="' + o.id + '"><span><b>' + esc(o.name) + '</b><span>' + esc(o.item) + '</span></span></button>'; }).join('') : '<p class="empty">' + none + '</p>') + '</div>');
+}
+function quickSheet() {
+  function qa(act, icon, t, s) { return '<button class="qa" data-act="' + act + '"><span class="qi">' + ic(icon) + '</span><span><b>' + t + '</b><span>' + s + '</span></span></button>'; }
+  openSheet('<h2>Quick actions</h2><div class="pick">' +
+    qa('q-arrived', 'seat', 'Seat arrived', 'Photo of the label, customer told') +
+    qa('q-ship', 'ship', 'Book delivery', 'Get a price, then buy the label') +
+    qa('q-appt', 'cal', 'Workshop appointment', 'Send the booking link') +
+    qa('addlocal', 'plus', 'Add an order', 'Phone, message or drop-in') + '</div>');
+}
+function localSheet() {
+  openSheet('<h2>Add an order</h2><p class="lede">For customers who phone, message or drop in.</p><form id="localForm" novalidate>' +
+    '<div class="f"><label for="lo-name">Customer</label><input type="text" id="lo-name" autocomplete="off"></div>' +
+    '<div class="f"><label for="lo-what">What was agreed</label><textarea id="lo-what"></textarea></div>' +
+    '<div class="f"><label for="lo-price">Price (£)</label><input type="number" id="lo-price" inputmode="decimal" min="0" step="0.01"></div>' +
+    '<div class="f check"><input type="checkbox" id="lo-xero" checked><label for="lo-xero">Invoice through Xero</label></div>' +
+    '<p class="err" id="lo-err" hidden>Add the customer and what was agreed.</p>' +
+    '<div class="btnrow"><button class="btn pri" type="submit">Add order</button><button class="btn" type="button" data-act="close">Cancel</button></div>' +
+    '<p class="fine">You can also just tell Claude what was agreed, and the order appears here.</p></form>');
+}
+
+/* ---------------- Morning brief ---------------- */
+function briefCards() {
+  var mon = isMon();
+  var t = Store.jobs.filter(function (j) { return j.when === 'today' && !j.done; });
+  var w = Store.jobs.filter(function (j) { return j.when === 'week' && !j.done; });
+  var due = Store.orders.filter(function (o) { return o.stage === 'due'; });
+  function ji(j) { return {icon:j.type, title:j.title, sub:j.sub}; }
+  var c = [{kick:dateLine, title:hello() + ' Tom', line: mon ? 'Here are your jobs for this week.' : t.length + ' jobs today, and ' + w.length + ' more still to do this week.', hint:true}];
+  if (mon) c.push({kick:'This week', title:(t.length + w.length) + ' jobs', items:t.concat(w).map(ji)});
+  c.push({kick:'Today', title: t.length ? (mon ? 'Start with these' : 'Must do today') : 'Nothing due today', items:t.map(ji)});
+  if (!mon && w.length) c.push({kick:'Still this week', title:w.length + ' to go', items:w.map(ji)});
+  if (Store.bookings.length) c.push({kick:'At the workshop today', title:Store.bookings.length + (Store.bookings.length === 1 ? ' visitor' : ' visitors'), items:Store.bookings.map(function (b) { return {icon:'cal', title:b.time + ' · ' + b.name, sub:b.what}; })});
+  if (Store.drafts.length) c.push({kick:'Emails to approve', title:Store.drafts.length + ' waiting for you', items:Store.drafts.map(function (x) { return {icon:'email', title:'To ' + x.to, sub:x.subject}; })});
+  if (due.length) c.push({kick:'Seats due in', title:due.length + (due.length === 1 ? ' seat' : ' seats') + ' on the way', items:due.map(function (o) { return {icon:'seat', title:o.name, sub:o.item}; })});
+  c.push({kick:'Waiting on others', title:'Not yours yet', items:Store.waiting.map(function (x) { return {icon:'wait', title:x.title, sub:x.sub}; })});
+  c.push({kick:'That is everything', title:'Have a good one', line:'Your list is ready.', go:true});
+  return c;
+}
+var cards = [];
+function drawBrief() {
+  var c = cards[state.bi], max = 5, h = '';
+  h += '<div class="segs">' + cards.map(function (x, i) { return '<i' + (i <= state.bi ? ' class="on"' : '') + '></i>'; }).join('') + '</div>';
+  h += '<div class="bbar"><span>' + (state.bi + 1) + ' of ' + cards.length + '</span><button data-act="briefclose">Skip</button></div>';
+  h += '<div class="bcard"><div class="kick" style="--i:0">' + esc(c.kick) + '</div><div class="btitle" style="--i:1">' + esc(c.title) + '</div>';
+  if (c.line) h += '<p class="bline" style="--i:2">' + esc(c.line) + '</p>';
+  if (c.items && c.items.length) {
+    h += '<ul class="blist" style="--i:2">' + c.items.slice(0, max).map(function (x, i) {
+      return '<li class="bitem" style="--i:' + i + '">' + ic(x.icon) + '<span><b>' + esc(x.title) + '</b><span>' + esc(x.sub) + '</span></span></li>'; }).join('') + '</ul>';
+    if (c.items.length > max) h += '<div class="bmore" style="--i:6">and ' + (c.items.length - max) + ' more on your list</div>';
+  }
+  if (c.go) h += '<button class="bgo" data-act="briefclose" style="--i:3">Start the day</button>';
+  h += '<div class="bfoot" style="--i:4">' + (c.go ? '' : c.hint ? 'Tap to continue' : 'Tap right for next, left to go back') + '</div></div>';
+  $('#brief').innerHTML = h;
+}
+function playBrief() { cards = briefCards(); state.bi = 0; $('#brief').hidden = false; drawBrief(); }
+function briefStep(d) { var n = state.bi + d; if (n < 0) return; if (n >= cards.length) { $('#brief').hidden = true; return; } state.bi = n; drawBrief(); }
+$('#brief').addEventListener('click', function (e) {
+  if (e.target.closest('button')) return;
+  briefStep(e.clientX < window.innerWidth * 0.3 ? -1 : 1);
+});
+document.addEventListener('keydown', function (e) {
+  if (!$('#brief').hidden) { if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'Enter') { if (!e.target.closest('button')) { e.preventDefault(); briefStep(1); } } else if (e.key === 'ArrowLeft') briefStep(-1); else if (e.key === 'Escape') $('#brief').hidden = true; return; }
+  if (e.key === 'Escape' && !$('#scrim').hidden) closeSheet();
+});
+
+/* ---------------- Events ---------------- */
+var ACT = {
+  tab: function (d) { state.tab = d.t; render(); $('#view').scrollTop = 0; },
+  tick: function (d) { var j = job(d.id); if (j) { j.done = !j.done; save('tick', {id:j.id, done:j.done}); render(); } },
+  showall: function (d) { state.open[d.s] = true; $('#ogroups').innerHTML = groupsHtml(); },
+  stack: function (d) { stackSheet(d.s, d.item); },
+  batch: function (d) {
+    var list = Store.orders.filter(function (o) { return o.stage === d.s && o.item === d.item; });
+    list.forEach(function (o) { o.stage = d.to; });
+    save('stages', {ids:list.map(function (o) { return o.id; }), stage:d.to});
+    closeSheet(); render();
+    toast((live ? '' : 'Sample only. ') + list.length + ' orders moved to ' + stage(d.to).name + '.');
+  },
+  draft: function (d) { var x = draft(d.id); if (!x) return;
+    openSheet('<h2>Email to approve</h2><p class="lede">Written by ' + esc(x.by) + '. Nothing goes until you approve it.</p>' + mail(x.to, x.subject, String(x.body).split('\n')) +
+      '<div class="btnrow"><button class="btn pri" data-act="draft-send" data-id="' + esc(x.id) + '">Approve and send</button>' +
+      '<button class="btn" data-act="draft-open" data-id="' + esc(x.id) + '">Open in Gmail to edit</button><button class="btn" data-act="close">Not now</button></div>'); },
+  'draft-send': function (d) { var x = draft(d.id); if (!x) return;
+    Store.drafts = Store.drafts.filter(function (y) { return y.id !== x.id; });
+    save('draft', {id:x.id});
+    closeSheet(); render();
+    toast(live ? 'Approved. It is in the queue to send.' : 'Sample only, nothing was sent. Email to ' + first(x.to) + ' approved.'); },
+  'draft-open': function (d) { var x = draft(d.id);
+    if (x && x.gmail) { window.open('https://mail.google.com/mail/u/0/#drafts/' + encodeURIComponent(x.gmail), '_blank'); return; }
+    toast('In the live app this opens the draft in Gmail.'); },
+  connect: function () {
+    var u = $('#c-url').value.trim(), k = $('#c-key').value.trim();
+    if (!u || !k) return toast('Add both the address and the key.');
+    try { localStorage.setItem('db.url', u); localStorage.setItem('db.key', k); } catch (e) {}
+    LIVE.url = u; LIVE.key = k; loadLive(false); toast('Connecting to your sheet…');
+  },
+  job: function (d) { var j = job(d.id); if (!j) return;
+    if (j.thread) { window.open('https://mail.google.com/mail/u/0/#all/' + encodeURIComponent(j.thread), '_blank'); return; }
+    if (j.type === 'email') return toast('In the live app this opens the Gmail thread.');
+    if (j.order) return sheetOrder(order(j.order));
+    toast('Tick it off when it is done.'); },
+  order: function (d) { sheetOrder(order(d.id)); },
+  filter: function (d) { state.filter = d.f; render(); },
+  step: function (d) { var o = order(d.id); if (o && STEP[d.s]) STEP[d.s](o); },
+  'do': function (d) { var o = order(d.id); if (o && DONE[d.s]) apply(o, d.s); },
+  emails: function () { toast('In the live app this opens your Gmail thread with them.'); },
+  close: function () { closeSheet(); },
+  quick: function () { quickSheet(); },
+  'q-arrived': function () { pickSheet('Seat arrived', Store.orders.filter(function (o) { return o.stage === 'due'; }), 'arrived', 'No seats are due in.'); },
+  'q-ship': function () { pickSheet('Book delivery', Store.orders.filter(function (o) { return o.stage === 'ready'; }), 'ship', 'Nothing is ready to go yet.'); },
+  'q-appt': function () { pickSheet('Workshop appointment', Store.orders.filter(function (o) { return o.stage !== 'sent'; }), 'appt', 'No open orders.'); },
+  addlocal: function () { localSheet(); },
+  demo: function (d) { state.demo = d.v; render(); },
+  replay: function () { playBrief(); },
+  briefclose: function () { $('#brief').hidden = true; }
+};
+document.addEventListener('click', function (e) {
+  var el = e.target.closest('[data-act]');
+  if (el) { var f = ACT[el.dataset.act]; if (f) f(el.dataset, el); return; }
+  if (e.target.id === 'scrim') closeSheet();
+});
+document.addEventListener('change', function (e) {
+  if (e.target.id !== 'photoIn' || !e.target.files || !e.target.files[0]) return;
+  var r = new FileReader();
+  r.onload = function () { var p = $('#photoPrev'), t = $('#photoTxt'); if (p) { p.src = r.result; p.hidden = false; } if (t) t.textContent = 'Label photo added'; };
+  r.readAsDataURL(e.target.files[0]);
+});
+document.addEventListener('submit', function (e) {
+  if (e.target.id !== 'localForm') return;
+  e.preventDefault();
+  var name = $('#lo-name').value.trim(), what = $('#lo-what').value.trim(), price = parseFloat($('#lo-price').value) || 0;
+  if (!name || !what) { $('#lo-err').hidden = false; return; }
+  var o = {id:'L-' + Date.now(), name:name, item:what, src:'Local', stage:'todo', total:price, paid:0, pay:$('#lo-xero').checked ? 'Not invoiced' : 'Pay on collection', ref:'Local', place:'Added by you'};
+  Store.orders.push(o); save('addorder', o);
+  state.tab = 'orders'; state.filter = 'all'; closeSheet(); render();
+  toast((live ? '' : 'Sample only. ') + name + ' added to To do.');
+});
+document.addEventListener('input', function (e) {
+  if (e.target.id !== 'q') return;
+  state.q = e.target.value; $('#ogroups').innerHTML = groupsHtml();
+});
+
+$('#fab').innerHTML = ic('plus');
+render();
+playBrief();
+loadLive(true);
+})();
+</script>
+
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});</script>
+</body>
+</html>
