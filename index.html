@@ -71,6 +71,11 @@ main{flex:1;min-height:0;overflow-y:auto;padding-block:4px 96px}
 .prog i{display:block;height:100%;background:var(--accent);border-radius:3px;transition:width .4s}
 .sec{font-family:var(--display);font-weight:400;font-size:23px;letter-spacing:.04em;text-transform:uppercase;margin:24px 0 2px;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 .sec small{font-family:var(--body);font-size:12.5px;color:var(--mute);letter-spacing:0;text-transform:none}
+.sec .fold{all:unset;box-sizing:border-box;display:flex;width:100%;min-height:44px;justify-content:space-between;align-items:center;gap:10px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.sec .fold:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+.sec .fold .fr{display:flex;align-items:center;gap:6px}
+.sec .fold svg.i{width:20px;height:20px;color:var(--mute);transform:rotate(90deg);transition:transform .18s}
+.sec .fold[aria-expanded="false"] svg.i{transform:none}
 .job{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}
 .tick{width:32px;height:32px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;flex:none;color:transparent;transition:background .2s,border-color .2s}
 .tick svg.i{width:18px;height:18px;stroke-width:2.6}
@@ -362,22 +367,31 @@ function jobRow(j) {
     '<button class="jobmain" data-act="job" data-id="' + j.id + '"><span class="jt">' + esc(j.title) + '</span><span class="js">' + esc(j.sub) + '</span></button>' +
     '<span class="jtype">' + ic(j.type) + '</span></li>';
 }
+/* Section headings fold and unfold when tapped. Which ones are folded is kept on this phone. */
+var folded = {};
+try { folded = JSON.parse(localStorage.getItem('db.fold') || '{}') || {}; } catch (e) {}
+function sec(id, title, note, body) {
+  var open = !folded[id];
+  return '<h2 class="sec"><button class="fold" data-act="fold" data-f="' + id + '" aria-expanded="' + open + '"><span>' + title + '</span>' +
+    '<span class="fr"><small>' + (note || '') + '</small>' + ic('chev') + '</span></button></h2>' +
+    '<div class="secbody"' + (open ? '' : ' hidden') + '>' + body + '</div>';
+}
 function viewToday() {
   var t = Store.jobs.filter(function (j) { return j.when === 'today'; });
   var w = Store.jobs.filter(function (j) { return j.when === 'week'; });
   var d = t.filter(function (j) { return j.done; }).length;
   var left = w.filter(function (j) { return !j.done; }).length;
   var none = '<p class="empty">Nothing listed yet.</p>';
-  var book = Store.bookings.length ? '<h2 class="sec">At the workshop today</h2><ul>' + Store.bookings.map(function (b) {
-    return '<li class="book"><b>' + esc(b.time) + '</b><span><span class="jt">' + esc(b.name) + '</span><br><span class="js">' + esc(b.what) + '</span></span></li>'; }).join('') + '</ul>' : '';
-  var dr = Store.drafts.length ? '<h2 class="sec">Emails to approve <small>' + Store.drafts.length + '</small></h2><div class="olist">' + Store.drafts.map(function (x) {
+  var book = Store.bookings.length ? sec('t-book', 'At the workshop today', Store.bookings.length, '<ul>' + Store.bookings.map(function (b) {
+    return '<li class="book"><b>' + esc(b.time) + '</b><span><span class="jt">' + esc(b.name) + '</span><br><span class="js">' + esc(b.what) + '</span></span></li>'; }).join('') + '</ul>') : '';
+  var dr = Store.drafts.length ? sec('t-drafts', 'Emails to approve', Store.drafts.length, '<div class="olist">' + Store.drafts.map(function (x) {
     return '<button class="ocard" data-act="draft" data-id="' + esc(x.id) + '"><span class="om"><span class="on">To ' + esc(x.to) + '</span><br><span class="oi">' + esc(x.subject) + '</span>' +
-      '<span class="chips"><span class="chip src">Written by ' + esc(x.by) + '</span></span></span>' + ic('chev') + '</button>'; }).join('') + '</div>' : '';
+      '<span class="chips"><span class="chip src">Written by ' + esc(x.by) + '</span></span></span>' + ic('chev') + '</button>'; }).join('') + '</div>') : '';
   return '<div class="hero"><b>' + d + '/' + t.length + '</b><span>' + (!t.length ? 'No jobs listed for today' : d === t.length ? 'Today is clear. Nice work.' : 'of today’s jobs done') + '</span></div>' +
     '<div class="prog"><i style="width:' + (t.length ? Math.round(d / t.length * 100) : 0) + '%"></i></div>' + book +
-    '<h2 class="sec">Today</h2>' + (t.length ? '<ul>' + t.map(jobRow).join('') + '</ul>' : none) + dr +
-    '<h2 class="sec">Still this week <small>' + left + ' to go</small></h2>' + (w.length ? '<ul>' + w.map(jobRow).join('') + '</ul>' : none) +
-    '<h2 class="sec">Waiting on others</h2>' + (Store.waiting.length ? '<ul>' + Store.waiting.map(function (x) {
+    sec('t-today', 'Today', t.length ? (t.length - d) + ' to go' : '', t.length ? '<ul>' + t.map(jobRow).join('') + '</ul>' : none) + dr +
+    sec('t-week', 'Still this week', left + ' to go', w.length ? '<ul>' + w.map(jobRow).join('') + '</ul>' : none) +
+    sec('t-wait', 'Waiting on others', Store.waiting.length || '', Store.waiting.length ? '<ul>' + Store.waiting.map(function (x) {
       return '<li class="waitrow"><span class="jt">' + esc(x.title) + '</span><br><span class="js">' + esc(x.sub) + '</span></li>'; }).join('') + '</ul>' : none);
 }
 function payChip(o) {
@@ -429,9 +443,9 @@ function groupsHtml() {
       }
     });
     var shown = state.open[s.id] || f !== 'all' || q ? cards : cards.slice(0, 4);
-    h += '<h2 class="sec">' + s.name + ' <small>' + list.length + '</small></h2>' +
-      (cards.length ? '<div class="olist">' + shown.join('') + '</div>' : '<p class="empty">Nobody at this stage.</p>');
-    if (cards.length > shown.length) h += '<button class="btn quiet showall" data-act="showall" data-s="' + s.id + '">Show all ' + list.length + '</button>';
+    h += sec('o-' + s.id, s.name, list.length,
+      (cards.length ? '<div class="olist">' + shown.join('') + '</div>' : '<p class="empty">Nobody at this stage.</p>') +
+      (cards.length > shown.length ? '<button class="btn quiet showall" data-act="showall" data-s="' + s.id + '">Show all ' + list.length + '</button>' : ''));
   });
   return h || '<p class="empty">No orders match.</p>';
 }
@@ -729,6 +743,15 @@ var ACT = {
     }
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(em).then(done, oldWay); else oldWay(); },
   close: function () { closeSheet(); },
+  fold: function (d, el) {
+    folded[d.f] = !folded[d.f];
+    if (!folded[d.f]) delete folded[d.f];
+    try { localStorage.setItem('db.fold', JSON.stringify(folded)); } catch (e) {}
+    var b = el || document.querySelector('[data-act="fold"][data-f="' + d.f + '"]');
+    if (!b) return render();
+    b.setAttribute('aria-expanded', String(!folded[d.f]));
+    b.parentNode.nextElementSibling.hidden = !!folded[d.f];
+  },
   quick: function () { quickSheet(); },
   'q-arrived': function () { pickSheet('Seat arrived', Store.orders.filter(function (o) { return o.stage === 'due'; }), 'arrived', 'No seats are due in.'); },
   'q-ship': function () { pickSheet('Book delivery', Store.orders.filter(function (o) { return o.stage === 'ready'; }), 'ship', 'Nothing is ready to go yet.'); },
