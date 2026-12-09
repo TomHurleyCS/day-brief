@@ -470,7 +470,7 @@ function viewMore() {
     '<div class="btnrow"><button class="btn pri" data-act="replay">Play the brief</button></div>' +
     (window.DAYBRIEF_HOSTED ? '<h2 class="sec">Your sheet</h2><p class="js">' + (live ? 'Connected. Showing your real jobs and orders.' : 'Paste the web app address and key from the setup step.') + '</p>' +
       '<div class="conn"><input type="url" id="c-url" placeholder="Web app address" aria-label="Web app address" value="' + esc(LIVE.url) + '"><input type="password" id="c-key" placeholder="Key" aria-label="Key" autocomplete="off"></div>' +
-      '<div class="btnrow"><button class="btn" data-act="connect">Connect</button>' + (live ? '<button class="btn" data-act="phone">Connect your phone</button>' : '') + '</div>' : '') +
+      '<div class="btnrow"><button class="btn" data-act="connect">Connect</button>' + (live ? '<button class="btn" data-act="phone">Connect your phone</button><button class="btn" data-act="tv">Connect a TV</button>' : '') + '</div>' : '') +
     (live ? '' : '<h2 class="sec">About this preview</h2><ul class="note">' +
     '<li>Every name, order and price here is made up.</li>' +
     '<li>Buttons show each step, but nothing is emailed, bought or saved.</li>' +
@@ -720,6 +720,32 @@ var ACT = {
       for (r = 0; r < n; r++) for (c = 0; c < n; c++) if (q.isDark(r, c)) p += 'M' + (c + 4) + ' ' + (r + 4) + 'h1v1h-1z';
       box.innerHTML = '<svg viewBox="0 0 ' + (n + 8) + ' ' + (n + 8) + '" role="img" aria-label="Connect code"><rect width="100%" height="100%" fill="#fff"/><path d="' + p + '" fill="#000"/></svg>';
     });
+  },
+  /* The workshop TV shows a 6-digit code. Typing it here lets that TV read the lists. It can't change anything. */
+  tv: function () {
+    openSheet('<h2>Connect a TV</h2><p class="lede">Open Day Brief on the TV. Type the 6-digit code it shows.</p>' +
+      '<form id="tvForm" novalidate><div class="conn"><input id="tv-code" inputmode="numeric" autocomplete="off" maxlength="7" placeholder="Code on the TV" aria-label="Code on the TV"></div>' +
+      '<div class="btnrow"><button class="btn pri" type="submit">Connect</button><button class="btn" type="button" data-act="close">Cancel</button></div></form>' +
+      '<p class="fine">The TV can only show your lists. It can\'t tick, move or send anything, and it never sees email addresses or money.</p>' +
+      '<div class="btnrow"><button class="btn quiet" data-act="tv-reset">Disconnect all TVs</button></div>');
+    var f = $('#tvForm');
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var code = $('#tv-code').value.replace(/\D/g, '');
+      if (code.length !== 6) return toast('The code on the TV is 6 numbers.');
+      var b = f.querySelector('.pri'); b.disabled = true;
+      api('tvapprove', {code:code}).then(function (r) {
+        b.disabled = false;
+        if (r && r.ok) { closeSheet(); toast('Done. The TV will load your lists in a few seconds.'); }
+        else toast(r && r.error ? r.error : 'That did not work. Try again.');
+      }).catch(function () { b.disabled = false; toast('Could not reach your sheet. Check your signal and try again.'); });
+    });
+    setTimeout(function () { var i = $('#tv-code'); if (i) i.focus(); }, 50);
+  },
+  'tv-reset': function (d, el) {
+    if (!el.dataset.armed) { el.dataset.armed = '1'; el.textContent = 'Tap again to disconnect every TV'; return; }
+    api('tvreset').then(function (r) { closeSheet(); toast(r && r.ok ? 'All TVs disconnected. Pair again with a new code.' : 'That did not work. Try again.'); })
+      .catch(function () { toast('Could not reach your sheet. Check your signal and try again.'); });
   },
   job: function (d) { var j = job(d.id); if (!j) return;
     if (j.thread) { window.open('https://mail.google.com/mail/u/0/#all/' + encodeURIComponent(j.thread), '_blank'); return; }
