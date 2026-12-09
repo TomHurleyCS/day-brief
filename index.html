@@ -473,6 +473,7 @@ function render() {
   $('#view').innerHTML = state.tab === 'today' ? viewToday() : state.tab === 'orders' ? viewOrders() : viewMore();
   $('#tabs').innerHTML = TABS.map(function (t) {
     return '<button class="tab" data-act="tab" data-t="' + t[0] + '"' + (state.tab === t[0] ? ' aria-current="page"' : '') + '>' + ic(t[0]) + t[1] + '</button>'; }).join('');
+  if (typeof syncBack === 'function') syncBack();
 }
 
 /* ---------------- Sheet and toast ---------------- */
@@ -480,6 +481,28 @@ function openSheet(html) { $('#panel').innerHTML = '<div class="grab"></div>' + 
 function closeSheet() { $('#scrim').hidden = true; $('#panel').innerHTML = ''; }
 var toastT;
 function toast(msg) { var t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { t.hidden = true; }, 3600); }
+
+/* ---------------- Phone back button ----------------
+   Home is the Today tab with nothing open. Away from home, one extra history step is kept,
+   so the phone's back button closes what is open (or goes to Today) instead of leaving the app. */
+var backStep = false, skipPop = false;
+function atHome() { return $('#scrim').hidden && $('#brief').hidden && state.tab === 'today'; }
+function syncBack() {
+  try {
+    if (!atHome() && !backStep) { history.pushState({dayBrief: 1}, ''); backStep = true; }
+    else if (atHome() && backStep) { backStep = false; skipPop = true; history.back(); }
+  } catch (e) {}
+}
+window.addEventListener('popstate', function () {
+  if (skipPop) { skipPop = false; return; }
+  backStep = false;
+  if (!$('#scrim').hidden) closeSheet();
+  else if (!$('#brief').hidden) $('#brief').hidden = true;
+  else if (state.tab !== 'today') { state.tab = 'today'; render(); $('#view').scrollTop = 0; }
+  syncBack();
+});
+new MutationObserver(syncBack).observe($('#scrim'), {attributes: true, attributeFilter: ['hidden']});
+new MutationObserver(syncBack).observe($('#brief'), {attributes: true, attributeFilter: ['hidden']});
 
 function mail(to, subject, paras) {
   return '<div class="mail"><div class="mh">To <b>' + esc(to) + '</b><br>Subject <b>' + esc(subject) + '</b></div>' +
